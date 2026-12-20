@@ -1,3 +1,5 @@
+import { getDemoRole, isDemoToken } from "./demo-token";
+
 export type TokenRole = "EMPLOYEE" | "MANAGER";
 
 interface JwtPayload {
@@ -29,12 +31,14 @@ export function decodeJwt(token: string): JwtPayload | null {
 }
 
 export function getTokenRole(token: string): TokenRole | null {
+  if (isDemoToken(token)) return getDemoRole(token);
   const payload = decodeJwt(token);
   if (!payload || typeof payload.exp !== "number" || payload.exp <= Date.now() / 1000) return null;
   return payload.role === "EMPLOYEE" || payload.role === "MANAGER" ? payload.role : null;
 }
 
 export function isTokenExpired(token: string): boolean {
+  if (isDemoToken(token)) return !getDemoRole(token);
   const payload = decodeJwt(token);
   if (!payload) return true;
 

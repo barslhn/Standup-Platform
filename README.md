@@ -12,6 +12,10 @@ Seçtiğim ve odaklandığım challengelar:
 - **Real-time (#2)**: Çalışan blocker işaretlediği anda, ilgili yöneticilere Socket.io üzerinden gerçek zamanlı bildirim gidiyor, sayfa yenilemeye gerek kalmıyor.
 - **Data Integrity (#3)**: Her standup güncellemesi için versiyonlama yapıyorum. Bir kayıt düzenlendiğinde eski hali `updateVersions` tablosuna JSON olarak yazılıyor, kim ne zaman değiştirmiş görülebiliyor.
 
+### Canlı demo
+
+[Standup Platform](https://standup-platform-seven.vercel.app/) giriş ekranındaki **Employee** veya **Manager** demo seçenekleriyle hesap açmadan incelenebilir. Demo, mevcut ekranları örnek verilerle çalıştırır; rapor ekleme, düzenleme, geçmiş ve yönetici filtreleri tarayıcı oturumunda denenebilir. Rol değiştirme ile aynı örnek raporlar görülebilir. Demo verileri canlı PostgreSQL veritabanına gönderilmez ve oturum sonunda silinir. Normal giriş gerçek NestJS API ve Socket.IO altyapısını kullanır.
+
 ### Teknoloji Stack’i Tasklerden Yol Alarak
 
 - **Frontend**

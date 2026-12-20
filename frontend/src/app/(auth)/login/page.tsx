@@ -8,7 +8,8 @@ import Link from "next/link";
 import { Form, FormField, FormItem, FormControl, FormMessage } from "@/components/ui/form";
 import { useLogin } from "@/modules/auth/hooks/useLogin";
 import { loginSchema, type LoginFormData } from "@/modules/auth/schemas/login.schema";
-import { Lock, Mail, LogIn, Eye, EyeOff } from "lucide-react";
+import { enterDemo } from "@/modules/demo/demo-session";
+import { Lock, Mail, LogIn, Eye, EyeOff, UserRound, Users } from "lucide-react";
 
 export default function LoginPage() {
   const { onSubmit } = useLogin();
@@ -122,6 +123,21 @@ export default function LoginPage() {
             </button>
           </form>
         </Form>
+
+        <div className="mt-7 border-t border-slate-200 pt-5">
+          <div className="mb-3 text-center">
+            <p className="text-sm font-semibold text-slate-800">Explore the demo</p>
+            <p className="mt-1 text-xs text-slate-500">No account needed. Try the app with sample data.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => enterDemo("EMPLOYEE", true)} className="flex items-center justify-center gap-1.5 rounded-full border border-slate-300 px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50">
+              <UserRound className="h-4 w-4" /> Employee
+            </button>
+            <button type="button" onClick={() => enterDemo("MANAGER", true)} className="flex items-center justify-center gap-1.5 rounded-full border border-slate-300 px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50">
+              <Users className="h-4 w-4" /> Manager
+            </button>
+          </div>
+        </div>
 
         <p className="text-center mt-8 text-sm text-slate-600">
           Don&apos;t have an account?{" "}

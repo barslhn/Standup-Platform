@@ -1,6 +1,8 @@
 import { useTheme } from "next-themes";
 import { useAuthStore } from "@/modules/auth/store/useAuthStore";
 import { disconnectSocket } from "@/lib/socket";
+import { isDemoToken } from "@/lib/demo-token";
+import { clearDemoData } from "@/modules/demo/demo-data";
 
 export function useThemeAndLogout() {
   const { logout } = useAuthStore();
@@ -13,6 +15,7 @@ export function useThemeAndLogout() {
 
   function handleLogout() {
     disconnectSocket();
+    if (isDemoToken(useAuthStore.getState().token)) clearDemoData();
     logout();
     document.cookie = "auth-token=; path=/; max-age=0";
     document.cookie = "auth-role=; path=/; max-age=0";

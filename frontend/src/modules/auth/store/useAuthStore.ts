@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { isDemoToken } from "@/lib/demo-token";
 import type { User } from "@/core/types";
 
 interface AuthState {
@@ -25,7 +26,23 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "auth-storage",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => ({
+        getItem: (name) => sessionStorage.getItem("demo-auth-storage") ?? localStorage.getItem(name),
+        setItem: (name, value) => {
+          const token = (JSON.parse(value) as { state?: { token?: string } }).state?.token;
+          if (isDemoToken(token)) {
+            sessionStorage.setItem("demo-auth-storage", value);
+            localStorage.removeItem(name);
+          } else {
+            sessionStorage.removeItem("demo-auth-storage");
+            localStorage.setItem(name, value);
+          }
+        },
+        removeItem: (name) => {
+          sessionStorage.removeItem("demo-auth-storage");
+          localStorage.removeItem(name);
+        },
+      })),
       partialize: (state) => ({ user: state.user, token: state.token }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
