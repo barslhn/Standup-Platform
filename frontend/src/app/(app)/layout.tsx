@@ -87,10 +87,10 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <div className="md:hidden"><Header /></div>
           {isDemo && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2.5 text-sm">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b bg-muted/40 px-4 py-2.5 text-sm">
               <div>
                 <p className="font-medium">Demo workspace</p>
-                <p className="text-xs text-muted-foreground">Sample data in this browser only. Changes do not reach the live database.</p>
+                <p className="text-xs text-muted-foreground">Sample data in this browser only. Resets on sign out or after one hour.</p>
               </div>
               <Button size="sm" variant="outline" onClick={() => enterDemo(role === "MANAGER" ? "EMPLOYEE" : "MANAGER")}>
                 Switch to {role === "MANAGER" ? "Employee" : "Manager"}
