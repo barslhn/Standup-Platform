@@ -1,0 +1,17 @@
+.desktopHistory {
+  display: none;
+}
+
+.mobileHistory {
+  display: inline-flex;
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .desktopHistory {
+    display: inline-flex;
+  }
+
+  .mobileHistory {
+    display: none;
+  }
+}

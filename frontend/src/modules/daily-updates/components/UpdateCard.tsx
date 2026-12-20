@@ -6,7 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { History, Pencil, AlertTriangle } from "lucide-react";
+import { History, Pencil, AlertTriangle, X } from "lucide-react";
+import { Dialog } from "radix-ui";
+import { cn } from "@/lib/utils";
+import styles from "./history-trigger.module.css";
 import { useUpdateVersions } from "../hooks/useUpdates";
 import { UpdateForm } from "./UpdateForm";
 import type { DailyUpdate, UpdateVersion } from "@/core/types";
@@ -124,42 +127,93 @@ export function UpdateCard({
                 </Button>
               )}
               {showHistory && hasVersions && (
-                <HoverCard openDelay={120} closeDelay={80}>
-                  <HoverCardTrigger asChild>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className={compact ? "h-7 px-2 text-xs" : undefined}
-                    >
-                      <History className="mr-1 h-3 w-3" />
-                      History
-                    </Button>
-                  </HoverCardTrigger>
-                  <HoverCardContent side="top" align="end" collisionPadding={16} className="text-xs">
-                    <p className="mb-2 font-medium text-muted-foreground">Revision History</p>
-                    <div className="space-y-2">
-                      {previewVersions.map((version, index) => {
-                        const data = version.data as Partial<DailyUpdate>;
-                        const hasVersionBlockerText = Boolean(data.blockers?.trim());
-                        const shouldShowVersionBlocker = data.hasBlocker === true && hasVersionBlockerText;
+                <>
+                  <HoverCard openDelay={120} closeDelay={80}>
+                    <HoverCardTrigger asChild>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className={cn(styles.desktopHistory, compact && "h-7 px-2 text-xs")}
+                      >
+                        <History className="mr-1 h-3 w-3" />
+                        History
+                      </Button>
+                    </HoverCardTrigger>
+                    <HoverCardContent side="top" align="end" collisionPadding={16} className="text-xs">
+                      <p className="mb-2 font-medium text-muted-foreground">Revision History</p>
+                      <div className="space-y-2">
+                        {previewVersions.map((version, index) => {
+                          const data = version.data as Partial<DailyUpdate>;
+                          const hasVersionBlockerText = Boolean(data.blockers?.trim());
+                          const shouldShowVersionBlocker = data.hasBlocker === true && hasVersionBlockerText;
 
-                        return (
-                          <div key={version.id} className="rounded-sm border p-2">
-                            <div className="mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
-                              <span>v{versions.length - index}</span>
-                              <span>{new Date(version.changedAt).toLocaleString("en-US")}</span>
+                          return (
+                            <div key={version.id} className="rounded-sm border p-2">
+                              <div className="mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                                <span>v{versions.length - index}</span>
+                                <span>{new Date(version.changedAt).toLocaleString("en-US")}</span>
+                              </div>
+                              <p className="line-clamp-1"><span className="font-medium">Yesterday:</span> {data.yesterday || "-"}</p>
+                              <p className="line-clamp-1"><span className="font-medium">Today:</span> {data.today || "-"}</p>
+                              {shouldShowVersionBlocker && (
+                                <p className="line-clamp-1"><span className="font-medium">Blocker:</span> {data.blockers}</p>
+                              )}
                             </div>
-                            <p className="line-clamp-1"><span className="font-medium">Yesterday:</span> {data.yesterday || "-"}</p>
-                            <p className="line-clamp-1"><span className="font-medium">Today:</span> {data.today || "-"}</p>
-                            {shouldShowVersionBlocker && (
-                              <p className="line-clamp-1"><span className="font-medium">Blocker:</span> {data.blockers}</p>
-                            )}
+                          );
+                        })}
+                      </div>
+                    </HoverCardContent>
+                  </HoverCard>
+                  <Dialog.Root>
+                    <Dialog.Trigger asChild>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className={cn(styles.mobileHistory, compact && "min-h-10 px-2 text-xs")}
+                      >
+                        <History className="mr-1 h-3 w-3" />
+                        History
+                      </Button>
+                    </Dialog.Trigger>
+                    <Dialog.Portal>
+                      <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/45" />
+                      <Dialog.Content className="fixed left-1/2 top-1/2 z-[61] flex max-h-[85dvh] w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border bg-popover p-4 text-popover-foreground shadow-xl outline-none">
+                        <div className="mb-3 flex shrink-0 items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <Dialog.Title className="text-base font-semibold">Revision History</Dialog.Title>
+                            <Dialog.Description className="mt-1 break-words text-xs text-muted-foreground">
+                              Previous versions of this stand-up.
+                            </Dialog.Description>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </HoverCardContent>
-                </HoverCard>
+                          <Dialog.Close asChild>
+                            <Button type="button" variant="ghost" size="icon" aria-label="Close history" className="h-10 w-10 shrink-0">
+                              <X className="h-5 w-5" />
+                            </Button>
+                          </Dialog.Close>
+                        </div>
+                        <div className="min-h-0 space-y-2 overflow-y-auto overscroll-contain pr-1">
+                          {versions.map((version, index) => {
+                            const data = version.data as Partial<DailyUpdate>;
+                            return (
+                              <div key={version.id} className="space-y-1 rounded-lg border p-3 text-sm [overflow-wrap:anywhere]">
+                                <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
+                                  <span className="font-medium">v{versions.length - index}</span>
+                                  <span>{new Date(version.changedAt).toLocaleString("en-US")}</span>
+                                </div>
+                                <p className="whitespace-pre-wrap"><span className="font-medium">Yesterday:</span> {data.yesterday || "-"}</p>
+                                <p className="whitespace-pre-wrap"><span className="font-medium">Today:</span> {data.today || "-"}</p>
+                                {data.hasBlocker && data.blockers?.trim() && (
+                                  <p className="whitespace-pre-wrap"><span className="font-medium">Blocker:</span> {data.blockers}</p>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </Dialog.Content>
+                    </Dialog.Portal>
+                  </Dialog.Root>
+                </>
               )}
             </div>
           </>
