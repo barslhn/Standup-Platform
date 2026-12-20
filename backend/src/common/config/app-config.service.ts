@@ -35,7 +35,7 @@ export class AppConfigService {
   }
 
   get redisUrl(): string {
-    return this.config.getOrThrow('REDIS_URL');
+    return this.config.get('STANDUP_REDIS_URL') ?? this.config.getOrThrow('REDIS_URL');
   }
 
   get swaggerUser(): string {

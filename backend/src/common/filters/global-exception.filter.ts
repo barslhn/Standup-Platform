@@ -26,7 +26,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const request = ctx.getRequest<Request>();
 
     const timestamp = new Date().toISOString();
-    const path = request.url;
+    const path = request.path;
 
     const { statusCode, type, error, message, stack } = this.getExceptionDetails(exception);
 

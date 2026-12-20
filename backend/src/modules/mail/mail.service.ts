@@ -12,11 +12,13 @@ export class MailService {
   ) {}
 
   async sendResetPasswordEmail(email: string, token: string, name: string) {
-    const resetUrl = `${this.configService.frontendUrl}/reset-password?token=${token}`;
+    const resetUrl = new URL('/reset-password', this.configService.frontendUrl);
+    resetUrl.searchParams.set('token', token);
+    const safeName = name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
     const html = `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
-        <h2 style="color: #0f172a;">Hello ${name},</h2>
+        <h2 style="color: #0f172a;">Hello ${safeName},</h2>
         <p style="color: #475569; line-height: 1.6;">
           We have received a request to reset the password for your account. You can reset your password by clicking the button below:
         </p>

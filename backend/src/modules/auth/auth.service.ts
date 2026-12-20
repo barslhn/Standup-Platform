@@ -49,11 +49,11 @@ export class AuthService {
 
     const newPasswordHash = await hashPassword(dto.password);
 
-    await this.userRepository.update(user.id, {
-      passwordHash: newPasswordHash,
-      resetPasswordToken: null,
-      resetPasswordExpiresAt: null,
-    });
+    if (
+      !(await this.userRepository.consumePasswordResetToken(user.id, hashedToken, newPasswordHash))
+    ) {
+      throw new BusinessRuleException('Invalid or expired reset link.');
+    }
 
     return { success: true };
   }

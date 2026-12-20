@@ -8,7 +8,7 @@ export class LoggingInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const req = context.switchToHttp().getRequest<Request>();
-    const { method, url } = req;
+    const { method, path } = req;
     const requestId = req.headers['x-request-id'] as string | undefined;
     const start = Date.now();
 
@@ -21,7 +21,7 @@ export class LoggingInterceptor implements NestInterceptor {
           JSON.stringify({
             requestId,
             method,
-            url,
+            path,
             statusCode: res.statusCode,
             duration: `${duration}ms`,
           }),

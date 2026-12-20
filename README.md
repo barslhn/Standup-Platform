@@ -279,3 +279,5 @@ Bu islem icin repository secrets:
   For real PostgreSQL tests, see [the integration test instructions](backend/test/integration/README.md).
 - Use an isolated database and synthetic accounts for public demos. Do not
   connect a public demo to production employee data.
+
+For the Vercel Redis Marketplace connection named STANDUP, the backend uses STANDUP_REDIS_URL in preference to REDIS_URL. Set NEXT_PUBLIC_API_URL and NEXT_PUBLIC_WS_URL in the frontend project to the deployed backend address.

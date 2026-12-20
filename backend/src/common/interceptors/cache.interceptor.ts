@@ -29,25 +29,24 @@ export class CacheInterceptor implements NestInterceptor {
       .getRequest<Request & { user?: { sub?: string; role?: string } }>();
     const cacheKey = this.buildCacheKey(request);
 
-    const cachedData = await this.redisService.get(cacheKey);
-    if (cachedData) {
-      this.logger.debug(`[CACHE HIT]  ${cacheKey}`);
-      const data = JSON.parse(cachedData) as unknown;
-      return of({
-        data,
-        meta: {
-          isCached: true,
-          cachedAt: new Date().toISOString(),
-        },
-      });
+    try {
+      const cachedData = await this.redisService.get(cacheKey);
+      if (cachedData) {
+        const data = JSON.parse(cachedData) as unknown;
+        return of({ data, meta: { isCached: true } });
+      }
+    } catch {
+      this.logger.warn('Cache read failed; loading from database.');
     }
-
-    this.logger.debug(`[CACHE MISS] ${cacheKey} (TTL: ${ttl}s)`);
 
     return next.handle().pipe(
       mergeMap(async (data: unknown) => {
         if (data !== undefined && data !== null) {
-          await this.redisService.set(cacheKey, JSON.stringify(data), ttl);
+          try {
+            await this.redisService.set(cacheKey, JSON.stringify(data), ttl);
+          } catch {
+            this.logger.warn('Cache write failed.');
+          }
         }
         return data;
       }),

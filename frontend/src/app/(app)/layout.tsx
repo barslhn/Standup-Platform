@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { Header } from "@/components/layout/Header";
 import { useAuthStore } from "@/modules/auth/store/useAuthStore";
 import { useSocket } from "@/common/hooks/useSocket";
 import { deleteCookie } from "@/lib/cookies";
@@ -67,6 +68,7 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
           <Sidebar />
         </div>
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="md:hidden"><Header /></div>
           <main className="flex-1 overflow-y-auto p-3 md:p-4">
             <div className="w-full rounded-xl bg-background p-4 shadow-sm md:p-5">
               {children}

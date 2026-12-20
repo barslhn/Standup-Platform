@@ -9,7 +9,9 @@ export const createDrizzleClient = (config: ConfigService<Env, true>) => {
 
   const pool = new Pool({
     connectionString: databaseUrl,
-    max: 10,
+    max: process.env.VERCEL ? 3 : 10,
+    connectionTimeoutMillis: 8000,
+    idleTimeoutMillis: 10000,
   });
 
   return drizzle(pool, { schema });

@@ -1,5 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gt } from 'drizzle-orm';
+import { BusinessRuleException } from '../../common/exceptions/app.exceptions';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { users } from '../../core/database/schema';
 import * as schema from '../../core/database/schema';
@@ -74,8 +75,28 @@ export class UserRepository implements IGenericRepository<User, InsertUser, Upda
   }
 
   async create(data: InsertUser): Promise<User> {
-    const [user] = await this.db.insert(users).values(data).returning();
+    const [user] = await this.db
+      .insert(users)
+      .values(data)
+      .onConflictDoNothing({ target: users.email })
+      .returning();
+    if (!user) throw new BusinessRuleException('Email is already registered');
     return user;
+  }
+
+  async consumePasswordResetToken(id: string, token: string, passwordHash: string) {
+    const [user] = await this.db
+      .update(users)
+      .set({ passwordHash, resetPasswordToken: null, resetPasswordExpiresAt: null })
+      .where(
+        and(
+          eq(users.id, id),
+          eq(users.resetPasswordToken, token),
+          gt(users.resetPasswordExpiresAt, new Date()),
+        ),
+      )
+      .returning({ id: users.id });
+    return Boolean(user);
   }
 
   async update(id: string, data: UpdateUser): Promise<User | null> {

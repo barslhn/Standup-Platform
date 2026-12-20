@@ -12,6 +12,7 @@ export const envSchema = z.object({
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
 
   REDIS_URL: z.string().url('REDIS_URL must be a valid Redis URL'),
+  STANDUP_REDIS_URL: z.string().url().optional(),
 
   SWAGGER_USER: z.string().default('admin'),
 
@@ -26,3 +27,12 @@ export const envSchema = z.object({
 });
 
 export type Env = z.infer<typeof envSchema>;
+
+export function validateEnvironment(config: Record<string, unknown>) {
+  return envSchema.parse({
+    ...config,
+    DATABASE_URL:
+      config.DATABASE_URL || config.DATABASE_POSTGRES_URL || config.DATABASE_URL_UNPOOLED,
+    REDIS_URL: config.STANDUP_REDIS_URL || config.REDIS_URL,
+  });
+}

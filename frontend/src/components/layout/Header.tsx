@@ -1,6 +1,7 @@
 "use client";
 
 import { LogOut, ChevronDown, Sun, Moon } from "lucide-react";
+import Link from "next/link";
 import { useAuthStore } from "@/modules/auth/store/useAuthStore";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +40,13 @@ export function Header() {
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {user?.role === "MANAGER" ? (
+              <>
+                <DropdownMenuItem asChild><Link href="/manager/dashboard">Home</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href="/manager/updates">Stand-up</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href="/manager/notifications">Notifications</Link></DropdownMenuItem>
+              </>
+            ) : <DropdownMenuItem asChild><Link href="/dashboard">Dashboard</Link></DropdownMenuItem>}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout} className="text-destructive">
               <LogOut className="mr-2 h-4 w-4" />

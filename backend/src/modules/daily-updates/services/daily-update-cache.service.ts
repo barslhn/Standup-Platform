@@ -8,10 +8,7 @@ export class DailyUpdateCacheService {
   constructor(private readonly redisService: RedisService) {}
 
   async invalidateListCache() {
-    const deletedCount = await this.invalidateCachePatterns([
-      'cache:v2:http:GET:*/updates*',
-      'cache:v2:http:GET:*/updates/stats/team*',
-    ]);
+    const deletedCount = await this.invalidateCachePatterns(['cache:v2:http:GET:*/updates*']);
 
     this.logger.debug(`Updates list cache cleared. Deleted records: ${deletedCount}`);
   }
@@ -36,7 +33,11 @@ export class DailyUpdateCacheService {
     let totalDeleted = 0;
 
     for (const pattern of patterns) {
-      totalDeleted += await this.redisService.deleteByPattern(pattern);
+      try {
+        totalDeleted += await this.redisService.deleteByPattern(pattern);
+      } catch {
+        this.logger.warn('Cache invalidation failed; entries will expire automatically.');
+      }
     }
 
     return totalDeleted;

@@ -67,7 +67,7 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
       this.connectionManager.addConnection(payload.sub, client.id);
 
       this.logger.log(
-        `Connected: ${payload.email} (${client.id}) — Online: ${this.connectionManager.getOnlineCount()}`,
+        `Connected: ${client.id} — Local connections: ${this.connectionManager.getOnlineCount()}`,
       );
     } catch (error) {
       this.logger.warn(
@@ -82,7 +82,7 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     if (data.user) {
       this.connectionManager.removeConnection(data.user.sub, client.id);
       this.logger.log(
-        `Disconnected: ${data.user.email} (${client.id}) — Online: ${this.connectionManager.getOnlineCount()}`,
+        `Disconnected: ${client.id} — Local connections: ${this.connectionManager.getOnlineCount()}`,
       );
     }
   }
