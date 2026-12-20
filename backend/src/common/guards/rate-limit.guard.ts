@@ -30,7 +30,7 @@ export class RateLimitGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();
 
-    const key = `ratelimit:${request.ip}:${request.method}:${request.url}`;
+    const key = `ratelimit:${request.ip}:${request.method}:${request.path}`;
 
     const { allowed, retryAfter } = await this.redisService.rateLimit(
       key,

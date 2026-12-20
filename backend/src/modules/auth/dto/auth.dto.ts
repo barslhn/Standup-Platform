@@ -6,18 +6,13 @@ import { ApiProperty } from '@nestjs/swagger';
 
 const teamSchema = z.enum(['FULL_STACK_DEVELOPER', 'UI_UX', 'MOBILE']);
 
-export const RegisterSchema = z
-  .object({
-    name: z.string().min(2, 'Name must be at least 2 characters long'),
-    email: emailSchema,
-    password: passwordSchema,
-    team: teamSchema.optional(),
-    role: z.enum(['EMPLOYEE', 'MANAGER']),
-  })
-  .refine((data) => data.role === 'MANAGER' || !!data.team, {
-    message: 'Team is required for EMPLOYEE role',
-    path: ['team'],
-  });
+export const RegisterSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters long'),
+  email: emailSchema,
+  password: passwordSchema,
+  team: teamSchema,
+  role: z.literal('EMPLOYEE').default('EMPLOYEE'),
+});
 
 export const LoginSchema = z.object({
   email: emailSchema,
@@ -38,12 +33,12 @@ export class RegisterDto extends createZodDto(RegisterSchema) {
     enum: ['FULL_STACK_DEVELOPER', 'UI_UX', 'MOBILE'],
     example: 'FULL_STACK_DEVELOPER',
     description: 'User team',
-    required: false,
+    required: true,
   })
-  declare team?: 'FULL_STACK_DEVELOPER' | 'UI_UX' | 'MOBILE';
+  declare team: 'FULL_STACK_DEVELOPER' | 'UI_UX' | 'MOBILE';
 
-  @ApiProperty({ enum: ['EMPLOYEE', 'MANAGER'], example: 'EMPLOYEE' })
-  declare role: 'EMPLOYEE' | 'MANAGER';
+  @ApiProperty({ enum: ['EMPLOYEE'], example: 'EMPLOYEE' })
+  declare role: 'EMPLOYEE';
 }
 
 export class LoginDto extends createZodDto(LoginSchema) {

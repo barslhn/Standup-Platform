@@ -9,8 +9,8 @@ export class DailyUpdateCacheService {
 
   async invalidateListCache() {
     const deletedCount = await this.invalidateCachePatterns([
-      'cache:http:GET:/updates*',
-      'cache:http:GET:/updates/stats/team*',
+      'cache:v2:http:GET:*/updates*',
+      'cache:v2:http:GET:*/updates/stats/team*',
     ]);
 
     this.logger.debug(`Updates list cache cleared. Deleted records: ${deletedCount}`);
@@ -18,15 +18,17 @@ export class DailyUpdateCacheService {
 
   async invalidateItemCache(id: string) {
     const deletedCount = await this.invalidateCachePatterns([
-      `cache:http:GET:/updates/${id}*`,
-      `cache:http:GET:/updates/${id}/versions*`,
+      `cache:v2:http:GET:*/updates/${id}*`,
+      `cache:v2:http:GET:*/updates/${id}/versions*`,
     ]);
 
     this.logger.debug(`Update ${id} detail cache cleared. Deleted records: ${deletedCount}`);
   }
 
   async invalidatePolicyCache() {
-    const deletedCount = await this.invalidateCachePatterns(['cache:http:GET:/updates/policy*']);
+    const deletedCount = await this.invalidateCachePatterns([
+      'cache:v2:http:GET:*/updates/policy*',
+    ]);
     this.logger.debug(`Stand-up policy cache cleared. Deleted records: ${deletedCount}`);
   }
 

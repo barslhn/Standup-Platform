@@ -258,3 +258,24 @@ Bu islem icin repository secrets:
 - `VM_USER`
 - `VM_SSH_KEY`
 
+
+### Deployment and data integrity notes
+
+- Public signup creates employee accounts only. Provision managers privately
+  after applying the migrations with `pnpm create:manager` from `backend/`.
+  Supply `DATABASE_URL`, `MANAGER_EMAIL`, `MANAGER_NAME`, and
+  `MANAGER_PASSWORD` as environment variables; never commit credentials.
+- Run `pnpm exec drizzle-kit migrate` from `backend/` before running new code.
+  The revision migration is additive; editing a report now requires its
+  `expectedRevision` from the latest API response. Concurrent stale edits return
+  HTTP 409 instead of overwriting another device's changes.
+- Employees can only access their own updates and history. Managers can view
+  team updates. Scheduling and report dates use Europe/Istanbul consistently.
+- Socket.IO uses WebSocket transport and the Redis adapter for cross-instance
+  notifications. Clients refetch after reconnecting. Use a Redis instance with
+  Pub/Sub support; keep Redis private and use TLS for hosted credentials.
+- `GET /api/health` confirms the backend has started (not database readiness).
+- Unit tests: `cd backend && pnpm test --runInBand`.
+  For real PostgreSQL tests, see [the integration test instructions](backend/test/integration/README.md).
+- Use an isolated database and synthetic accounts for public demos. Do not
+  connect a public demo to production employee data.

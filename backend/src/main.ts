@@ -7,11 +7,16 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { RedisIoAdapter } from './modules/events/redis-io.adapter';
 import { AppConfigService } from './common/config/app-config.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(AppConfigService);
+
+  const redisAdapter = new RedisIoAdapter(app, configService.redisUrl);
+  await redisAdapter.connectToRedis();
+  app.useWebSocketAdapter(redisAdapter);
 
   app.setGlobalPrefix('api');
 

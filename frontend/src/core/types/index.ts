@@ -23,6 +23,7 @@ export interface DailyUpdate {
   date: string;
   createdAt: string;
   updatedAt: string;
+  revision: number;
   user: (Pick<User, "id" | "name" | "email"> & { team?: string }) | null;
 }
 
@@ -35,7 +36,7 @@ export interface CreateDailyUpdateDto {
   date: string;
 }
 
-export type UpdateDailyUpdateDto = Partial<CreateDailyUpdateDto>;
+export type UpdateDailyUpdateDto = Partial<Omit<CreateDailyUpdateDto, "date">> & { expectedRevision: number };
 
 export interface StandupPolicy {
   id: number;

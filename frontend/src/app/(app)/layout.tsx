@@ -20,14 +20,17 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
 
   useSocket({
     token,
-    enabled: _hasHydrated && !!token && role === "MANAGER",
+    enabled: _hasHydrated && !!token,
+    onConnect: () => { void queryClient.invalidateQueries({ queryKey: updateKeys.all }); },
     onNewBlocker: (payload) => {
       toast.warning(`New blocker: ${payload.user?.name ?? "Unknown user"}`);
       queryClient.invalidateQueries({ queryKey: updateKeys.all });
     },
     onUpdateChanged: (payload) => {
-      const actionText = payload.action === "patch" ? "updated" : "submitted";
-      toast.info(`Stand-up ${actionText}: ${payload.user?.name ?? "Unknown user"}`);
+      if (role === "MANAGER") {
+        const actionText = payload.action === "patch" ? "updated" : "submitted";
+        toast.info(`Stand-up ${actionText}: ${payload.user?.name ?? "Unknown user"}`);
+      }
       queryClient.invalidateQueries({ queryKey: updateKeys.all });
     },
   });

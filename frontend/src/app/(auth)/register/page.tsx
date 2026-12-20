@@ -130,6 +130,7 @@ export default function RegisterPage() {
               )}
             />
 
+            <p className="text-xs text-slate-500 px-4">Manager accounts are created by an administrator.</p>
             {selectedRole === "EMPLOYEE" && (
               <FormField
                 control={form.control}

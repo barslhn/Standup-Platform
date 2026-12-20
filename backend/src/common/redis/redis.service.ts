@@ -1,5 +1,6 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import Redis from 'ioredis';
+import { randomUUID } from 'node:crypto';
 import { AppConfigService } from '../config/app-config.service';
 
 @Injectable()
@@ -20,11 +21,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     return this.client.get(key);
   }
 
-  async set(
-    key: string,
-    value: string,
-    ttlSeconds?: number,
-  ): Promise<void> {
+  async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
     if (ttlSeconds) {
       await this.client.set(key, value, 'EX', ttlSeconds);
       return;
@@ -50,13 +47,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     let totalDeleted = 0;
 
     do {
-      const [nextCursor, keys] = await this.client.scan(
-        cursor,
-        'MATCH',
-        pattern,
-        'COUNT',
-        100,
-      );
+      const [nextCursor, keys] = await this.client.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
 
       cursor = nextCursor;
 
@@ -88,7 +79,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       local amount = redis.call('ZCARD', key)
 
       if amount < limit then
-        redis.call('ZADD', key, now, now)
+        redis.call('ZADD', key, now, ARGV[4])
         redis.call('PEXPIRE', key, window)
         return {1, 0}
       else
@@ -112,6 +103,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       now.toString(),
       windowMs.toString(),
       limit.toString(),
+      randomUUID(),
     )) as [number, number];
 
     return {

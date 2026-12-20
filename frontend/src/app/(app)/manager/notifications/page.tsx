@@ -1,4 +1,5 @@
 "use client";
+import { standupClock } from "@/lib/time";
 
 import { useMemo } from "react";
 import { AlertTriangle, Pencil } from "lucide-react";
@@ -48,7 +49,7 @@ function EmptyNotificationState({
 }
 
 export default function ManagerNotificationsPage() {
-  const today = new Date().toISOString().split("T")[0];
+  const today = standupClock().date;
   const { data: updates, isLoading, isError } = useAllUpdates({ date: today });
 
   const todayUpdates = updates ?? [];

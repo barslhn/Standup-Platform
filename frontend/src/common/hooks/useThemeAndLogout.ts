@@ -16,6 +16,8 @@ export function useThemeAndLogout() {
     logout();
     document.cookie = "auth-token=; path=/; max-age=0";
     document.cookie = "auth-role=; path=/; max-age=0";
+    // A full reload disposes the previous user’s in-memory query cache.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     globalThis.location.assign("/login");
   }
 

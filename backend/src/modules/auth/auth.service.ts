@@ -71,8 +71,8 @@ export class AuthService {
       email: dto.email,
       passwordHash,
       name: dto.name,
-      team: dto.role === 'MANAGER' ? 'GENERAL' : dto.team,
-      role: dto.role,
+      team: dto.team,
+      role: 'EMPLOYEE',
     });
 
     return this.generateToken(user);

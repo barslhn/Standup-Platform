@@ -1,4 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import type { JwtPayload } from '../auth/strategies/jwt.strategy';
+import { z } from 'zod';
+import { standupClock, timeToMinutes } from './utils/standup-clock';
 import { DailyUpdateRepository } from './daily-update.repository';
 import {
   CreateDailyUpdateDto,
@@ -32,6 +35,7 @@ export class DailyUpdateService {
   ) {}
 
   async create(userId: string, dto: CreateDailyUpdateDto) {
+    await this.assertReportWindow(dto.date);
     const existing = await this.repo.findByUserAndDate(userId, dto.date);
     if (existing) {
       throw new BusinessRuleException(
@@ -67,21 +71,39 @@ export class DailyUpdateService {
     return update;
   }
 
-  async findAll(filters?: {
-    skip?: number;
-    limit?: number;
-    date?: string;
-    search?: string;
-    team?: string;
-    status?: 'ACTIVE' | 'ON_LEAVE';
-  }) {
+  async findAll(
+    user: JwtPayload,
+    filters?: {
+      skip?: number;
+      limit?: number;
+      date?: string;
+      search?: string;
+      team?: string;
+      status?: 'ACTIVE' | 'ON_LEAVE';
+    },
+  ) {
     const { skip = 0, limit = 100, ...rest } = filters ?? {};
-    return this.repo.findAll(skip, limit, rest);
+    if (
+      !Number.isInteger(skip) ||
+      skip < 0 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      throw new ValidationException('Invalid pagination (limit must be 1–100)');
+    }
+    if (rest.date && !isValidIsoDate(rest.date)) throw new ValidationException('Invalid date');
+    return this.repo.findAll(skip, limit, {
+      ...rest,
+      userId: user.role === 'MANAGER' ? undefined : user.sub,
+    });
   }
 
-  async findOne(id: string) {
+  async findOne(user: JwtPayload, id: string) {
     const update = await this.repo.findById(id);
-    if (!update) throw new NotFoundException('Update not found');
+    if (!update || (user.role !== 'MANAGER' && update.userId !== user.sub)) {
+      throw new NotFoundException('Update not found');
+    }
     return update;
   }
 
@@ -93,11 +115,32 @@ export class DailyUpdateService {
       throw new AuthorizationException('You cannot edit this update');
     }
 
+    await this.assertReportWindow(update.date);
+
     if (update.status === 'ON_LEAVE') {
       throw new BusinessRuleException('On Leave update cannot be edited within the same day');
     }
 
-    const normalized = normalizeDailyUpdatePayload(dto, update);
+    if (dto.expectedRevision !== update.revision) {
+      throw new BusinessRuleException(
+        'This update changed on another device. Reload before editing.',
+      );
+    }
+    let payload = dto;
+    if (dto.status === 'ON_LEAVE') {
+      const previous = await this.repo.findLatestBeforeDate(userId, update.date);
+      payload = {
+        ...dto,
+        yesterday: previous?.today ?? '-',
+        today: 'On Leave',
+        hasBlocker: Boolean(previous?.hasBlocker),
+        blockers: previous?.hasBlocker ? previous.blockers : null,
+      };
+    }
+    const normalized = normalizeDailyUpdatePayload(payload, update);
+    if (normalized.hasBlocker && (!normalized.blockers || normalized.blockers.trim().length < 3)) {
+      throw new ValidationException('Blocker description is required');
+    }
 
     const fieldsToCompare = ['status', 'yesterday', 'today', 'hasBlocker', 'blockers'];
     const isChanged = fieldsToCompare.some((field) => {
@@ -112,13 +155,18 @@ export class DailyUpdateService {
     }
 
     const updated = await this.repo.updateWithVersion(id, update, normalized, userId);
+    if (!updated) {
+      throw new BusinessRuleException(
+        'This update changed on another device. Reload before editing.',
+      );
+    }
 
     await this.cacheService.invalidateListCache();
     await this.cacheService.invalidateItemCache(id);
 
     if (updated) {
       await this.notificationService.notifyUpdateChanged(updated, 'patch');
-      if (updated.hasBlocker) {
+      if (updated.hasBlocker && (!update.hasBlocker || updated.blockers !== update.blockers)) {
         await this.notificationService.notifyManagersAboutBlocker(updated);
       }
     }
@@ -126,21 +174,40 @@ export class DailyUpdateService {
     return updated;
   }
 
-  async findVersions(id: string) {
-    const update = await this.repo.findById(id);
-    if (!update) throw new NotFoundException('Update not found');
+  async findVersions(user: JwtPayload, id: string) {
+    await this.findOne(user, id);
     return this.repo.findVersions(id);
   }
 
-  async findVersionsBatch(ids: string[]) {
+  async findVersionsBatch(user: JwtPayload, ids: string[]) {
     const uniqueIds = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)));
 
     if (uniqueIds.length === 0) {
       return {} as Record<string, Awaited<ReturnType<typeof this.repo.findVersions>>[number][]>;
     }
 
-    const versions = await this.repo.findVersionsByUpdateIds(uniqueIds);
+    if (uniqueIds.length > 100 || uniqueIds.some((id) => !z.uuid().safeParse(id).success)) {
+      throw new ValidationException('Invalid update IDs (maximum 100 UUIDs)');
+    }
+    const versions = await this.repo.findVersionsByUpdateIds(
+      uniqueIds,
+      user.role === 'MANAGER' ? undefined : user.sub,
+    );
     return groupVersionsByUpdateId(uniqueIds, versions);
+  }
+
+  private async assertReportWindow(reportDate: string) {
+    const now = standupClock();
+    if (reportDate !== now.date)
+      throw new BusinessRuleException('Only today’s report may be submitted or edited');
+    const policy = await this.repo.getStandupPolicy();
+    if (
+      !policy.workingDays.includes(now.day) ||
+      now.minutes < timeToMinutes(policy.startTime) ||
+      now.minutes > timeToMinutes(policy.endTime)
+    ) {
+      throw new BusinessRuleException('Report form is closed outside the configured working hours');
+    }
   }
 
   async getStandupPolicy() {
@@ -148,7 +215,7 @@ export class DailyUpdateService {
   }
 
   async getTeamStats(date?: string, team?: string) {
-    const targetDate = date ?? new Date().toISOString().split('T')[0];
+    const targetDate = date ?? standupClock().date;
     if (!isValidIsoDate(targetDate)) {
       throw new ValidationException('Invalid date format. Expected YYYY-MM-DD');
     }

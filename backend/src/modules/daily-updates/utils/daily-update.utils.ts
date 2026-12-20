@@ -19,7 +19,6 @@ export function normalizeDailyUpdatePayload(
     const leaveBlockers = leaveHasBlocker ? (dto.blockers ?? null) : null;
 
     return {
-      ...dto,
       status,
       yesterday: leaveYesterday,
       today: leaveToday,
@@ -31,7 +30,6 @@ export function normalizeDailyUpdatePayload(
   const blockers = hasBlocker ? (dto.blockers ?? base?.blockers ?? null) : null;
 
   return {
-    ...dto,
     status,
     yesterday,
     today,

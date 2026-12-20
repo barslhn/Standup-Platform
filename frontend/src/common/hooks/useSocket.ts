@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { getSocket } from "@/lib/socket";
 
 export interface NewBlockerEvent {
@@ -31,6 +31,7 @@ interface UseSocketOptions {
   enabled?: boolean;
   onNewBlocker?: (payload: NewBlockerEvent) => void;
   onUpdateChanged?: (payload: UpdateChangedEvent) => void;
+  onConnect?: () => void;
 }
 
 export function useSocket({
@@ -38,7 +39,12 @@ export function useSocket({
   enabled = true,
   onNewBlocker,
   onUpdateChanged,
+  onConnect,
 }: UseSocketOptions) {
+  const callbacks = useRef({ onNewBlocker, onUpdateChanged, onConnect });
+  useEffect(() => {
+    callbacks.current = { onNewBlocker, onUpdateChanged, onConnect };
+  }, [onNewBlocker, onUpdateChanged, onConnect]);
   useEffect(() => {
     if (!enabled || !token) {
       return;
@@ -47,13 +53,15 @@ export function useSocket({
     const socket = getSocket(token);
 
     const handleNewBlocker = (payload: NewBlockerEvent) => {
-      onNewBlocker?.(payload);
+      callbacks.current.onNewBlocker?.(payload);
     };
 
     const handleUpdateChanged = (payload: UpdateChangedEvent) => {
-      onUpdateChanged?.(payload);
+      callbacks.current.onUpdateChanged?.(payload);
     };
 
+    const handleConnect = () => callbacks.current.onConnect?.();
+    socket.on("connect", handleConnect);
     socket.on("new_blocker", handleNewBlocker);
     socket.on("update_changed", handleUpdateChanged);
 
@@ -62,8 +70,9 @@ export function useSocket({
     }
 
     return () => {
+      socket.off("connect", handleConnect);
       socket.off("new_blocker", handleNewBlocker);
       socket.off("update_changed", handleUpdateChanged);
     };
-  }, [enabled, token, onNewBlocker, onUpdateChanged]);
+  }, [enabled, token]);
 }

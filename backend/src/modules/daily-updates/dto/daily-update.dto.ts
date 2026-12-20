@@ -11,7 +11,7 @@ export const CreateDailyUpdateSchema = z
     blockers: z.string().optional().nullable(),
     hasBlocker: z.boolean().default(false),
     status: statusSchema.default('ACTIVE'),
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Should be in YYYY-MM-DD format'),
+    date: z.iso.date(),
   })
   .superRefine((data, ctx) => {
     if (data.status === 'ACTIVE') {
@@ -50,11 +50,10 @@ export const UpdateDailyUpdateSchema = z
     blockers: z.string().optional().nullable(),
     hasBlocker: z.boolean().optional(),
     status: statusSchema.optional(),
-    date: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Should be in YYYY-MM-DD format')
-      .optional(),
+    expectedRevision: z.number().int().nonnegative(),
   })
+  .strict()
+  // The report date and ownership cannot be changed by editing a report.
   .superRefine((data, ctx) => {
     if (data.yesterday !== undefined && data.yesterday.trim().length < 3) {
       ctx.addIssue({
@@ -92,6 +91,10 @@ export const UpdateStandupPolicySchema = z
     endTime: z.string().regex(timeRegex),
     lateStart: z.string().regex(timeRegex),
     lateAfter: z.string().regex(timeRegex),
+  })
+  .refine((data) => data.endTime > data.startTime, {
+    message: 'End time must be after start time',
+    path: ['endTime'],
   })
   .refine(
     (data) => {

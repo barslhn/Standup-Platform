@@ -17,7 +17,7 @@ export function useRegister() {
       try {
         const result = await registerRequest({
           name: data.name,
-          team: data.role === "EMPLOYEE" ? data.team : undefined,
+          team: data.team,
           role: data.role,
           email: data.email,
           password: data.password,

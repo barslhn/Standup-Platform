@@ -1,3 +1,4 @@
+import { standupClock, timeToMinutes } from "@/lib/time";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAllUpdates, useStandupPolicy } from "@/modules/daily-updates/hooks/useUpdates";
 import { useDebounce } from "@/common/hooks/useDebounce";
@@ -10,7 +11,7 @@ export function useTeamUpdates() {
   const [selectedFilters, setSelectedFilters] = useState<UpdateFilter[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [dateFilter, setDateFilter] = useState(
-    new Date().toISOString().split("T")[0]
+    standupClock().date
   );
   const debouncedSearch = useDebounce(search, 300);
   const normalizedSearch = useMemo(
@@ -33,11 +34,8 @@ export function useTeamUpdates() {
   const isLateSubmission = useCallback((createdAt: string, date: string) => {
     const startTime = policy?.lateStart ?? "09:00";
     const endTime = policy?.lateAfter ?? "09:30";
-    const start = new Date(`${date}T${startTime}:00`);
-    const end = new Date(`${date}T${endTime}:00`);
-    const submittedAt = new Date(createdAt);
-
-    return submittedAt < start || submittedAt > end;
+    const submitted = standupClock(new Date(createdAt));
+    return submitted.date !== date || submitted.minutes < timeToMinutes(startTime) || submitted.minutes > timeToMinutes(endTime);
   }, [policy]);
 
   const filteredAll = useMemo(() => {

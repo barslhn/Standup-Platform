@@ -30,8 +30,9 @@ export class DailyUpdateNotificationService {
         hasBlocker: updateData.hasBlocker,
       };
 
-      managers.forEach((manager) => {
-        this.gateway.sendToUser(manager.id, 'update_changed', payload);
+      const recipients = new Set([updateData.userId, ...managers.map((manager) => manager.id)]);
+      recipients.forEach((id) => {
+        this.gateway.sendToUser(id, 'update_changed', payload);
       });
     } catch (error) {
       this.logger.error('Update changed notification failed:', error);

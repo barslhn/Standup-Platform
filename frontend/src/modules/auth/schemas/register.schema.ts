@@ -9,8 +9,8 @@ const TEAM_VALUES = TEAM_OPTIONS.map((option) => option.value) as [
 export const registerSchema = z
   .object({
     name: z.string().min(2, "Name must be at least 2 characters long"),
-    team: z.enum(TEAM_VALUES).optional(),
-    role: z.enum(["EMPLOYEE", "MANAGER"]),
+    team: z.enum(TEAM_VALUES),
+    role: z.literal("EMPLOYEE"),
     email: z.email("Please enter a valid email address"),
     password: z
       .string()
@@ -25,10 +25,6 @@ export const registerSchema = z
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
-  })
-  .refine((data) => data.role === "MANAGER" || !!data.team, {
-    message: "Employee for team selection is required",
-    path: ["team"],
   });
 
 export type RegisterFormData = z.infer<typeof registerSchema>;

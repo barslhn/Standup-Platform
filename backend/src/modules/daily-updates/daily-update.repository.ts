@@ -4,6 +4,7 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { dailyUpdates, standupSettings, updateVersions, users } from '../../core/database/schema';
 import * as schema from '../../core/database/schema';
 import { IGenericRepository } from '../../common/interfaces/base.repository';
+import { BusinessRuleException } from '../../common/exceptions/app.exceptions';
 import { DRIZZLE } from '../../core/database/database.module';
 
 type DailyUpdate = typeof dailyUpdates.$inferSelect;
@@ -12,6 +13,7 @@ type UpdateDailyUpdate = Partial<InsertDailyUpdate>;
 type StandupPolicy = typeof standupSettings.$inferSelect;
 
 interface FindAllOptions {
+  userId?: string;
   date?: string;
   search?: string;
   team?: string;
@@ -27,7 +29,15 @@ export class DailyUpdateRepository implements IGenericRepository<
   constructor(@Inject(DRIZZLE) private readonly db: NodePgDatabase<typeof schema>) {}
 
   async create(data: InsertDailyUpdate): Promise<DailyUpdate> {
-    const [row] = await this.db.insert(dailyUpdates).values(data).returning();
+    const [row] = await this.db
+      .insert(dailyUpdates)
+      .values(data)
+      .onConflictDoNothing({ target: [dailyUpdates.userId, dailyUpdates.date] })
+      .returning();
+    if (!row)
+      throw new BusinessRuleException(
+        'Already submitted an update for this date. Please edit the existing one.',
+      );
     return row;
   }
 
@@ -43,9 +53,11 @@ export class DailyUpdateRepository implements IGenericRepository<
   ): Promise<
     (DailyUpdate & { user: { id: string; name: string; email: string; team: string } | null })[]
   > {
-    const { date, search, team, status } = options;
+    const { userId, date, search, team, status } = options;
 
     const conditions = [];
+
+    if (userId) conditions.push(eq(dailyUpdates.userId, userId));
 
     if (date) {
       conditions.push(eq(dailyUpdates.date, date));
@@ -89,6 +101,7 @@ export class DailyUpdateRepository implements IGenericRepository<
         date: dailyUpdates.date,
         createdAt: dailyUpdates.createdAt,
         updatedAt: dailyUpdates.updatedAt,
+        revision: dailyUpdates.revision,
         user: {
           id: users.id,
           name: users.name,
@@ -150,37 +163,55 @@ export class DailyUpdateRepository implements IGenericRepository<
     let updated: DailyUpdate | null = null;
 
     await this.db.transaction(async (tx) => {
+      // Compare-and-swap: PostgreSQL rechecks the revision after waiting on a concurrent writer.
+      const [row] = await tx
+        .update(dailyUpdates)
+        .set({ ...dto, revision: snapshot.revision + 1, updatedAt: new Date() })
+        .where(and(eq(dailyUpdates.id, id), eq(dailyUpdates.revision, snapshot.revision)))
+        .returning();
+
+      if (!row) return;
+
       await tx.insert(updateVersions).values({
         updateId: id,
         data: snapshot as unknown as Record<string, unknown>,
         changedBy,
       });
-
-      const [row] = await tx
-        .update(dailyUpdates)
-        .set({ ...dto, updatedAt: new Date() })
-        .where(eq(dailyUpdates.id, id))
-        .returning();
-
-      updated = row ?? null;
+      updated = row;
     });
 
     return updated;
   }
 
   async findVersions(updateId: string) {
-    return this.db.select().from(updateVersions).where(eq(updateVersions.updateId, updateId));
+    return this.db
+      .select()
+      .from(updateVersions)
+      .where(eq(updateVersions.updateId, updateId))
+      .orderBy(desc(updateVersions.changedAt));
   }
 
-  async findVersionsByUpdateIds(updateIds: string[]) {
+  async findVersionsByUpdateIds(updateIds: string[], userId?: string) {
     if (updateIds.length === 0) {
       return [];
     }
 
     return this.db
-      .select()
+      .select({
+        id: updateVersions.id,
+        updateId: updateVersions.updateId,
+        data: updateVersions.data,
+        changedBy: updateVersions.changedBy,
+        changedAt: updateVersions.changedAt,
+      })
       .from(updateVersions)
-      .where(inArray(updateVersions.updateId, updateIds))
+      .innerJoin(dailyUpdates, eq(updateVersions.updateId, dailyUpdates.id))
+      .where(
+        and(
+          inArray(updateVersions.updateId, updateIds),
+          userId ? eq(dailyUpdates.userId, userId) : undefined,
+        ),
+      )
       .orderBy(desc(updateVersions.changedAt));
   }
 
@@ -215,7 +246,12 @@ export class DailyUpdateRepository implements IGenericRepository<
       return policy;
     }
 
-    const [created] = await this.db.insert(standupSettings).values({ id: 1 }).returning();
+    await this.db.insert(standupSettings).values({ id: 1 }).onConflictDoNothing();
+    const [created] = await this.db
+      .select()
+      .from(standupSettings)
+      .where(eq(standupSettings.id, 1))
+      .limit(1);
     return created;
   }
 

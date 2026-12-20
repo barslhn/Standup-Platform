@@ -67,7 +67,7 @@ export class CacheInterceptor implements NestInterceptor {
     const role = request.user?.role;
     const userId = request.user?.sub;
 
-    const keyParts = [`cache:http:${method}:${path}`];
+    const keyParts = [`cache:v2:http:${method}:${path}`];
 
     if (query) {
       keyParts.push(`?${query}`);

@@ -90,7 +90,6 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       type = exception.name;
       stack = exception instanceof Error ? exception.stack : undefined;
     } else if (exception instanceof Error) {
-      message = exception.message;
       stack = exception.stack;
     }
 

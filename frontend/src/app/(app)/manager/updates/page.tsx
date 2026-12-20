@@ -1,4 +1,5 @@
 "use client";
+import { standupClock } from "@/lib/time";
 
 import { useMemo } from "react";
 import { useTeamUpdates } from "@/modules/manager/hooks/useTeamUpdates";
@@ -37,7 +38,7 @@ export default function ManagerUpdatesPage() {
   const updateIds = useMemo(() => filtered.map((item) => item.id), [filtered]);
   const { data: versionsByUpdateId = {} } = useBatchUpdateVersions(updateIds);
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = standupClock().date;
   const emptyState = getUpdatesEmptyState({
     search,
     selectedTeam,

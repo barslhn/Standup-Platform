@@ -11,7 +11,6 @@ export const TEAM_OPTIONS_FILTER = [
 
 export const ROLE_OPTIONS = [
   { value: "EMPLOYEE", label: "Employee" },
-  { value: "MANAGER", label: "Product Manager" },
 ] as const;
 
 export type TeamOptionValue = (typeof TEAM_OPTIONS)[number]["value"];

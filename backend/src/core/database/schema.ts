@@ -44,6 +44,7 @@ export const dailyUpdates = pgTable(
     date: date('date').notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
+    revision: integer('revision').notNull().default(0),
   },
   (table) => [
     unique('user_date_unique').on(table.userId, table.date),

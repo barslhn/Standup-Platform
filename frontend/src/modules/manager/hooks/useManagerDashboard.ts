@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useAllUpdates, useStandupPolicy, useTeamStats, useUpdateStandupPolicy } from "@/modules/daily-updates/hooks/useUpdates";
 import { toast } from "sonner";
-import { timeToMinutes } from "@/lib/time";
+import { timeToMinutes, standupClock } from "@/lib/time";
 import type { DailyUpdate, TeamStatsUser } from "@/core/types";
 
 const dayOptions = [
@@ -59,7 +59,7 @@ function resolveUsersFromUpdates(updates: DailyUpdate[]) {
 }
 
 export function useManagerDashboard() {
-  const today = new Date().toISOString().split("T")[0];
+  const today = standupClock().date;
   const { data: stats, isLoading: isStatsLoading, isError: isStatsError } = useTeamStats({ date: today });
   const { data: todayUpdates = [] } = useAllUpdates({ date: today });
   const { data: policy } = useStandupPolicy();

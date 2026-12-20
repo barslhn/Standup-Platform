@@ -1,4 +1,5 @@
 "use client";
+import { standupClock } from "@/lib/time";
 
 import { useAllUpdates } from "@/modules/daily-updates/hooks/useUpdates";
 import { UpdateForm } from "@/modules/daily-updates/components/UpdateForm";
@@ -9,8 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
-  const { data: updates, isLoading } = useAllUpdates();
-  const today = new Date().toISOString().split("T")[0];
+  const today = standupClock().date;
+  const { data: updates, isLoading } = useAllUpdates({ date: today });
 
   const myTodayUpdate = updates?.find(
     (u) => u.userId === user?.id && u.date === today

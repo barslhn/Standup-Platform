@@ -94,6 +94,7 @@ export function UpdateCard({
           <UpdateForm
             existing={update}
             onSuccess={() => setShowEdit(false)}
+            onCancel={() => setShowEdit(false)}
           />
         ) : (
           <>

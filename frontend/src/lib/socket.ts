@@ -17,9 +17,7 @@ export function getSocket(token: string): Socket {
     auth: {
       token: `Bearer ${token}`,
     },
-    query: {
-      token: `Bearer ${token}`,
-    },
+    transports: ["websocket" as const],
   };
 
   socket = config.NEXT_PUBLIC_WS_URL

@@ -9,6 +9,7 @@ import {
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { AppConfigService } from '../../common/config/app-config.service';
+import { UserRepository } from '../users/user.repository';
 import { ConnectionManagerService } from './connection-manager.service';
 
 interface JwtPayload {
@@ -22,6 +23,7 @@ interface SocketClientData {
 }
 
 @WebSocketGateway({
+  transports: ['websocket'],
   cors: {
     credentials: true,
   },
@@ -36,6 +38,7 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     private readonly jwtService: JwtService,
     private readonly configService: AppConfigService,
     private readonly connectionManager: ConnectionManagerService,
+    private readonly userRepository: UserRepository,
   ) {}
 
   afterInit() {
@@ -46,7 +49,7 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     this.logger.log('WebSocket Gateway started.');
   }
 
-  handleConnection(client: Socket) {
+  async handleConnection(client: Socket) {
     try {
       const token = this.extractToken(client);
       if (!token) throw new UnauthorizedException('Token not found.');
@@ -55,10 +58,12 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
         secret: this.configService.jwtSecret,
       });
 
+      const user = await this.userRepository.findById(payload.sub);
+      if (!user || !client.connected) throw new UnauthorizedException('Invalid account.');
       const data = client.data as SocketClientData;
-      data.user = payload;
+      data.user = { sub: user.id, email: user.email, role: user.role };
 
-      void client.join(payload.sub);
+      await client.join([user.id, `role:${user.role}`]);
       this.connectionManager.addConnection(payload.sub, client.id);
 
       this.logger.log(
@@ -93,21 +98,14 @@ export class EventsGateway implements OnGatewayInit, OnGatewayConnection, OnGate
   }
 
   sendToRole(role: 'MANAGER' | 'EMPLOYEE', event: string, payload: unknown): void {
-    this.server.sockets.sockets.forEach((client) => {
-      const data = client.data as SocketClientData;
-      if (data.user?.role === role) {
-        client.emit(event, payload);
-      }
-    });
+    this.server.to(`role:${role}`).emit(event, payload);
     this.logger.debug(`[WS] Role Broadcast: ${event} → role: ${role}`);
   }
 
   private extractToken(client: Socket): string | undefined {
     const auth = client.handshake.auth as Record<string, unknown>;
     const header = client.handshake.headers.authorization;
-    const query = client.handshake.query as Record<string, unknown>;
-
-    const raw = auth['token'] ?? query['token'] ?? header;
+    const raw = auth['token'] ?? header;
     if (typeof raw !== 'string') return undefined;
 
     return raw.replace('Bearer ', '');

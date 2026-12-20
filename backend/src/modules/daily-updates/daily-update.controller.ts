@@ -44,6 +44,7 @@ export class DailyUpdateController {
   @ApiQuery({ name: 'team', required: false, type: String })
   @ApiQuery({ name: 'status', required: false, enum: ['ACTIVE', 'ON_LEAVE'] })
   findAll(
+    @CurrentUser() user: JwtPayload,
     @Query('skip') skip?: string,
     @Query('limit') limit?: string,
     @Query('date') date?: string,
@@ -51,7 +52,7 @@ export class DailyUpdateController {
     @Query('team') team?: string,
     @Query('status') status?: 'ACTIVE' | 'ON_LEAVE',
   ) {
-    return this.service.findAll({
+    return this.service.findAll(user, {
       skip: skip ? Number(skip) : 0,
       limit: limit ? Number(limit) : 100,
       date,
@@ -82,15 +83,15 @@ export class DailyUpdateController {
 
   @Get('versions/batch')
   @Cacheable(30)
-  findVersionsBatch(@Query('ids') ids?: string) {
+  findVersionsBatch(@CurrentUser() user: JwtPayload, @Query('ids') ids?: string) {
     const idList = ids?.split(',') ?? [];
-    return this.service.findVersionsBatch(idList);
+    return this.service.findVersionsBatch(user, idList);
   }
 
   @Get(':id')
   @Cacheable()
-  findOne(@Param('id', new ParseUUIDPipe()) id: string) {
-    return this.service.findOne(id);
+  findOne(@CurrentUser() user: JwtPayload, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.service.findOne(user, id);
   }
 
   @Patch(':id')
@@ -104,7 +105,7 @@ export class DailyUpdateController {
 
   @Get(':id/versions')
   @Cacheable()
-  findVersions(@Param('id', new ParseUUIDPipe()) id: string) {
-    return this.service.findVersions(id);
+  findVersions(@CurrentUser() user: JwtPayload, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.service.findVersions(user, id);
   }
 }
