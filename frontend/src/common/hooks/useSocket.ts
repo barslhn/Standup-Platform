@@ -5,6 +5,7 @@ import { getSocket } from "@/lib/socket";
 
 export interface NewBlockerEvent {
   updateId: string;
+  revision?: number;
   user?: {
     id?: string;
     name?: string;
@@ -17,6 +18,7 @@ export interface NewBlockerEvent {
 export interface UpdateChangedEvent {
   action: "create" | "patch";
   updateId: string;
+  revision?: number;
   user?: {
     id?: string;
     name?: string;

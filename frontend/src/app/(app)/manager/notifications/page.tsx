@@ -3,6 +3,7 @@ import { standupClock } from "@/lib/time";
 
 import { useMemo } from "react";
 import { AlertTriangle, Pencil } from "lucide-react";
+import { RecentActivity } from "@/modules/manager/notifications/RecentActivity";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UpdateCard } from "@/modules/daily-updates/components/UpdateCard";
 import { useAllUpdates, useBatchUpdateVersions } from "@/modules/daily-updates/hooks/useUpdates";
@@ -89,6 +90,8 @@ export default function ManagerNotificationsPage() {
           })}
         </p>
       </div>
+
+      <RecentActivity />
 
       {blockers.length > 0 ? (
         <div className="space-y-2">

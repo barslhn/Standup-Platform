@@ -1,287 +1,194 @@
-### Standup Platform
+# Standup Platform
 
-Bu proje, klasik sabah stand-up toplantılarını tamamen ortadan kaldırmak için hazırladığım asenkron bir günlük senkronizasyon uygulaması. Amaç, herkesin gün içindeki uygun zamanında kısa bir güncelleme bırakabilmesi ve özellikle blocker durumlarının yöneticilere gecikmeden ve kaybolmadan ulaşması.
+**Türkçe** | [English](README.en.md)
 
-Uygulama iki rolden oluşuyor:
+Neon Apps Academy bitirme projem olarak geliştirdiğim, günlük stand-up toplantılarına alternatif, eş zamansız ekip iletişim platformu. Çalışanlar gün içinde kısa bir durum raporu paylaşabilir; yöneticiler ekibin ilerlemesini, eksik raporları ve işi engelleyen sorunları tek yerden takip edebilir.
 
-- **Employee**: Her gün için bir defa olacak şekilde “Yesterday / Today / Blocker” formatında standup girişi yapar.
-- **Manager**: Tüm ekibin durumunu tek ekrandan takip eder, kritik blocker’ları ve eksik güncellemeleri hızlıca görebilir.
+## Canlı demo
 
-Seçtiğim ve odaklandığım challengelar:
+**[Uygulamayı incele](https://standup-platform-seven.vercel.app/)** · **[Portföyüm](https://barisilhan.vercel.app/)**
 
-- **Real-time (#2)**: Çalışan blocker işaretlediği anda, ilgili yöneticilere Socket.io üzerinden gerçek zamanlı bildirim gidiyor, sayfa yenilemeye gerek kalmıyor.
-- **Data Integrity (#3)**: Her standup güncellemesi için versiyonlama yapıyorum. Bir kayıt düzenlendiğinde eski hali `updateVersions` tablosuna JSON olarak yazılıyor, kim ne zaman değiştirmiş görülebiliyor.
+Giriş ekranında **Employee (Çalışan)** veya **Manager (Yönetici)** seçenekleriyle hesap oluşturmadan uygulamayı deneyebilirsiniz. Rapor oluşturma, düzenleme, sürüm geçmişi ve yönetici filtreleri örnek verilerle kullanılabilir. Rol değiştirdiğinizde aynı oturumdaki örnek veriler korunduğu için iki ekranın işleyişini birlikte inceleyebilirsiniz.
 
-### Canlı demo
+Demo verileri yalnızca tarayıcı oturumunda saklanır; çıkış yapıldığında veya bir saatlik oturum sona erdiğinde sıfırlanır. Canlı PostgreSQL veritabanına yazılmaz. Standart giriş ise gerçek NestJS API'sini ve Socket.IO bağlantısını kullanır.
 
-[Standup Platform](https://standup-platform-seven.vercel.app/) giriş ekranındaki **Employee** veya **Manager** demo seçenekleriyle hesap açmadan incelenebilir. Demo, mevcut ekranları örnek verilerle çalıştırır; rapor ekleme, düzenleme, geçmiş ve yönetici filtreleri tarayıcı oturumunda denenebilir. Rol değiştirme ile aynı örnek raporlar görülebilir. Demo verileri canlı PostgreSQL veritabanına gönderilmez ve oturum sonunda silinir. Normal giriş gerçek NestJS API ve Socket.IO altyapısını kullanır.
+## Özellikler
 
-### Teknoloji Stack’i Tasklerden Yol Alarak
+- **Çalışan:** Günlük olarak dün yapılan işleri, bugün planlanan işleri ve varsa engelleri bildirir. Bir tarih için tek rapor oluşturabilir ve kendi raporunu düzenleyebilir.
+- **Yönetici:** Ekip raporlarını, kritik engelleri, eksik bildirimleri ve istatistikleri görüntüler. Tarih, ekip ve durum bazında filtreleme yapabilir; çalışma günleri ve rapor zaman aralığını yapılandırabilir.
+- **Gerçek zamanlı bildirim:** Rapor oluşturulduğunda veya değiştirildiğinde, ilgili kullanıcılar Socket.IO üzerinden haberdar edilir. Yeni kritik engeller yöneticilere iletilir; ekranı elle yenilemek gerekmez.
+- **Veri bütünlüğü:** Rapor güncellenirken önceki sürümü saklanır. Aynı kaydın farklı cihazlardan eş zamanlı düzenlenmesi durumunda eski veriler sessizce yeni verinin üzerine yazılmaz.
+- **Yetkilendirme:** JWT ile kimlik doğrulama ve çalışan/yönetici rollerine göre sunucu tarafında erişim kontrolü.
 
-- **Frontend**
-  - Next.js 15/16 (App Router, React 19)
-  - TypeScript (strict), ESLint, Tailwind CSS
-  - shadcn/ui bileşenleri
-  - React Hook Form + Zod validasyon
-  - Zustand + persist middleware (auth state)
-  - @tanstack/react-query (server state ve caching)
-  - axios (API istemcisi)
-  - socket.io-client (gerçek zamanlı bildirimler)
-  - next-themes (dark/light tema)
+## Kullanılan teknolojiler
 
-- **Backend**
-  - NestJS 11 (Express adapter)
-  - Drizzle ORM + PostgreSQL
-  - Redis (rate limiting + cache)
-  - JWT authentication, Role bazlı yetkilendirme (EMPLOYEE / MANAGER)
-  - Zod + nestjs-zod ile schema-driven DTO ve fail-fast env doğrulaması
-  - Swagger (OpenAPI dokümantasyonu, prod’da basic auth ile koruma)
-  - Socket.io WebSocket Gateway (JWT ile handshake, userId → room mapping)
+| Katman | Teknolojiler |
+| --- | --- |
+| Ön yüz | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui |
+| Form ve durum yönetimi | React Hook Form, Zod, Zustand, TanStack Query, Axios, next-themes |
+| Sunucu tarafı | NestJS 11 (Express), REST API, JWT, Zod, nestjs-zod, Swagger |
+| Veri katmanı | PostgreSQL, Drizzle ORM, Redis |
+| Gerçek zamanlı iletişim | Socket.IO, Redis bağdaştırıcısı |
+| Altyapı ve dağıtım | Docker, Docker Compose, Nginx, Google Cloud, Vercel, Neon, Upstash |
+| Geliştirme ve otomasyon | pnpm, ESLint, GitHub Actions, Jest |
 
-- **Altyapı / Diğer**
-  - pnpm (backend ve frontend için)
-  - Docker ve docker-compose
-  - GitHub Actions
+## Mimari
 
----
+Kök dizinde iki uygulama bulunur:
 
-### Mimari Özeti
+- `frontend/`: Next.js uygulaması; kimlik doğrulama, çalışan rapor formu, yönetici paneli ve rapor geçmişi ekranlarını içerir.
+- `backend/`: NestJS API; kullanıcılar, kimlik doğrulama, günlük raporlar, veri erişimi, önbellek ve WebSocket modüllerini içerir.
 
-Proje iki ana klasörden oluşuyor:
+Sunucu tarafında katmanlı mimari ve veri erişim katmanı yaklaşımını kullandım:
 
-- `frontend`: Next.js uygulaması. Auth, daily update formu, manager dashboard, manager updates listesi gibi sayfaları içeriyor.
-- `backend`: NestJS API. Auth, users, daily-updates modülleri, Drizzle repository katmanı, Redis cache ve WebSocket gateway burada.
+- **Controller:** HTTP isteklerini karşılar ve doğrulanan veriyi servis katmanına iletir.
+- **Service:** İş kurallarını ve akışları yönetir.
+- **Repository:** Drizzle ORM ile PostgreSQL veri erişimini yönetir.
 
-Backend tarafında klasik bir **Katmanlı Mimari** ve **Repository Pattern** kullandım:
+Yapılandırma değişkenleri uygulama başlangıcında Zod ile doğrulanır. Redis; önbellekleme, istek sınırlandırma ve birden fazla sunucu örneği arasında bildirim iletimi için kullanılır.
 
-- **Controller**: Sadece request ve response katmanı, business logic yok.
-- **Service**: İş kuralları, validasyonlar ve farklı servislerin orkestrasyonu burada.
-- **Repository**: Drizzle ile konuşan, sadece veri erişimiyle ilgilenen katman.
+### Gerçek zamanlı iletişim
 
-Konfigürasyon tarafında `.env` değişkenleri Zod ile validate ediliyor (fail-fast). Uygulama env eksik ya da hatalıysa daha boot aşamasında kapanıyor.
+Akademi projesinde özellikle üzerinde durduğum ikinci görev, kritik engellerin gerçek zamanlı iletilmesiydi.
 
-Real-time için Socket.io:
+Socket.IO bağlantısı JWT ile doğrulanır. Kullanıcı kendi kimliğine ve rolüne ait odalara katılır. `update_changed` olayı rapor değişikliklerini, `new_blocker` olayı ise kritik engelleri iletir. Redis yayın/abonelik altyapısı farklı sunucu örnekleri arasındaki iletimi sağlar. Bağlantı yeniden kurulduğunda istemci verileri tekrar çeker.
 
-- Her kullanıcı JWT ile handshake yapıyor.
-- Gateway tarafında kullanıcı `sub` id’si ile odaya join ediliyor.
-- Manager’lara, çalışanların `update_changed` ve `new_blocker` event’leri userId odası üzerinden gönderiliyor.
+Yönetici panelinde kısa aralıklarla gelen olaylar birleştirilerek tek bir bildirim gösterilir; yeni raporlar, düzenlemeler ve kritik engeller ayrı sayılır. Aynı rapor sürümüne ait olaylar tekrarlanmaz. Bildirim menüsünde okunmamış sayısı, bildirim ekranında ise açık oturumdaki son 50 olay görüntülenir. Demo yönetici ekranındaki örnek bildirim düğmesi bu akışı canlı veritabanına bağlanmadan gösterir.
 
-Data integrity için:
+### Veri bütünlüğü ve sürüm geçmişi
 
-- `daily_updates` tablosu günlük kayıtları tutuyor.
-- `updateVersions` tablosu her değişiklikte eski snapshot’ı JSON olarak saklıyor.
-- Edit işlemleri Drizzle transaction içinde yapılıyor, ya hem versiyon hem update başarılı oluyor, ya da ikisi birden rollback ediliyor.
+Akademi projesinde üzerinde durduğum üçüncü görev veri bütünlüğüydü.
 
+- `daily_updates` tablosu günlük raporları, `update_versions` tablosu önceki sürümleri JSON olarak tutar.
+- Rapor değişikliği ve sürüm kaydı aynı Drizzle veritabanı işlemi içinde gerçekleştirilir; işlem başarısız olursa ikisi de geri alınır.
+- `user_id` ve tarih çiftindeki benzersizlik kısıtı aynı gün ikinci bir rapor oluşturulmasını önler.
+- Düzenleme isteği güncel `revision` değerini `expectedRevision` olarak gönderir. Başka bir cihaz önce kaydetmişse API HTTP 409 döndürür; eski değişiklik yeni kaydın üzerine yazılmaz.
 
-### Çalıştırma (Lokal Geliştirme)
+## Canlıya alma geçmişi
 
-Gereksinimler: Node.js 20+, pnpm yüklü, PostgreSQL ve Redis (istersen docker-compose ile de çalıştırabilirsin, aşağıda anlattım).
+### İlk dağıtım: Akademi projesi, Google Cloud
 
-1. Depoyu klonla:
+Akademi bitirme çalışması sırasında uygulamayı Google Cloud üzerinde Debian tabanlı bir sanal makineye dağıttım:
+
+1. Sabit harici IP adresi olan bir VM oluşturdum ve SSH anahtarıyla bağlandım.
+2. UFW üzerinde yalnızca `22`, `80` ve `443` portlarına izin verdim.
+3. Docker ve Docker Compose kurup depoyu sunucuya aldım; yapılandırma değişkenlerini hazırladım.
+4. Ön yüzü, sunucu uygulamasını, PostgreSQL'i ve Redis'i konteyner olarak çalıştırdım.
+5. Nginx ters vekil sunucusuyla `/` adresini ön yüze (3000), `/api/` ve `/socket.io/` adreslerini sunucu uygulamasına (3001) yönlendirdim.
+6. DuckDNS ile alan adını sabit IP'ye bağladım ve Certbot ile HTTPS sertifikası oluşturdum.
+
+Akademi döneminde kullanılan adres: `https://standup-platform.duckdns.org` (geçmiş dağıtım). Güncel erişim adresi aşağıdaki Vercel bağlantısıdır.
+
+### Güncel dağıtım: Vercel, Neon ve Upstash
+
+Projeyi portföy üzerinden kolayca incelenebilir hâle getirmek için Vercel üzerinde ön yüz ve sunucu tarafını ayrı projeler olarak dağıttım. PostgreSQL ve Redis hizmetlerini yönetilen bulut servislerinden kullanıyorum.
+
+| Hizmet | Görev |
+| --- | --- |
+| Vercel – ön yüz | [Next.js uygulaması](https://standup-platform-seven.vercel.app/) |
+| Vercel – sunucu tarafı | [NestJS API durum kontrolü](https://standup-platform-backend.vercel.app/api/health) |
+| Neon | Yönetilen PostgreSQL veritabanı |
+| Upstash | Redis önbelleği, istek sınırlandırma ve yayın/abonelik |
+
+Ön yüz ve sunucu uygulaması için Vercel'de ayrı proje oluşturulur. Kök dizinler sırasıyla `frontend/` ve `backend/` olarak seçilir. Sunucu uygulamasının veritabanı ve Redis bağlantıları, JWT anahtarı ve diğer gizli değişkenleri Vercel proje ayarlarından yapılandırılır. Ön yüzün bağlantı adresleri:
+
+```dotenv
+NEXT_PUBLIC_API_URL=https://standup-platform-backend.vercel.app/api
+NEXT_PUBLIC_WS_URL=https://standup-platform-backend.vercel.app
+```
+
+Sunucu uygulamasında `FRONTEND_URL` güncel ön yüz adresine ayarlanır. Neon bağlantısı için TLS kullanılır ve veritabanı şema değişiklikleri dağıtımdan önce uygulanır. Vercel Redis Marketplace bağlantısının adı `STANDUP` olduğunda `STANDUP_REDIS_URL`, `REDIS_URL` değerine göre önceliklidir.
+
+Güncel dağıtım ücretsiz hizmet katmanları üzerinden hazırlanmıştır. Kullanım sınırları ve servis koşulları sağlayıcılara bağlıdır. Gizli bağlantı bilgileri depoda tutulmaz.
+
+## Yerel geliştirme
+
+Gereksinimler: Node.js 20+, pnpm 10 ve PostgreSQL ile Redis (yerel veya Docker üzerinden). 
 
 ```bash
 git clone https://github.com/barslhn/Standup-Platform.git
 cd Standup-Platform
-```
 
-2. Backend bağımlılıkları:
-
-```bash
 cd backend
-pnpm install
-```
-
-3. Frontend bağımlılıkları:
-
-```bash
+pnpm install --frozen-lockfile
 cd ../frontend
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
-4. Gerekli environment değişkenlerini ayarla.
+Yerel çalıştırmada `backend/.env`, ön yüz için `frontend/.env.local`; tüm servisler Docker Compose ile çalıştırıldığında kök dizindeki `.env` dosyası kullanılır.
 
-5. Geliştirme modunda çalıştır:
+### Yapılandırma değişkenleri
 
-Backend:
+| Değişken | Açıklama |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL bağlantı adresi (şema değişiklikleri ve yönetici oluşturma için de açıkça tanımlanır) |
+| `REDIS_URL` / `STANDUP_REDIS_URL` | Redis bağlantı adresi; yayın/abonelik desteklemelidir |
+| `JWT_SECRET` / `JWT_EXPIRES_IN` | JWT anahtarı (en az 32 karakter) ve geçerlilik süresi |
+| `FRONTEND_URL` | Tarayıcıdan gelen isteklere izin verilen ön yüz adresi |
+| `PORT`, `NODE_ENV` | Sunucu portu ve çalışma ortamı |
+| `SWAGGER_USER`, `SWAGGER_PASSWORD` | Korunan API belgelerine erişim bilgileri |
+| `RESEND_API_KEY`, `MAIL_FROM` | Şifre sıfırlama e-postaları için Resend yapılandırması |
+| `NEXT_PUBLIC_API_URL` | Ön yüzün API adresi (yerelde `http://localhost:3001/api`) |
+| `NEXT_PUBLIC_WS_URL` | WebSocket adresi (yerelde `http://localhost:3001`) |
+
+Veritabanı ve Redis hazır olduğunda, `DATABASE_URL` kabuk ortamına aktarılarak depo kök dizininden sunucu uygulamasında şema değişiklikleri uygulanır:
 
 ```bash
 cd backend
+pnpm exec drizzle-kit migrate
 pnpm start:dev
 ```
 
-Frontend:
+Ayrı bir terminalde, depo kök dizininden:
 
 ```bash
 cd frontend
 pnpm dev
 ```
 
-Varsayılan olarak:
+- Ön yüz: `http://localhost:3000`
+- API: `http://localhost:3001/api`
+- Swagger: `http://localhost:3001/api/docs`
+- Durum kontrolü: `http://localhost:3001/api/health`
 
-- Frontend: `http://localhost:3000`
-- Backend API: `http://localhost:3001`
+### Docker Compose ile çalıştırma
 
----
+Kök dizindeki `Dockerfile` ve `Dockerfile.frontend` çok aşamalı Node.js 20 Alpine imajlarını kullanır. Ön yüz, Next.js bağımsız çalıştırılabilir derleme çıktısıyla çalışır. PostgreSQL 16 ve Redis 7 verileri kalıcı birimlerde tutulur.
 
-### Docker ile Backend İmajı (Multi‑Stage, Alpine)
-
-Backend için root seviyede bir `Dockerfile` kullanıyorum. Bu Dockerfile:
-
-- `node:20-alpine` tabanlı,
-- Multi-stage build,
-- Sadece backend kodunu derleyip `dist` klasörünü production imajına kopyalıyor.
-
----
-
-### docker-compose ile Full Stack Çalıştırma
-
-Kök dizindeki `docker-compose.yml` dosyası şu servisleri ayağa kaldırır:
-
-- `postgres` – PostgreSQL 16, veri kalıcılığı için volume ile.
-- `redis` – Redis 7, append-only log ile.
-- `backend` – NestJS API, yukarıdaki Dockerfile’dan build edilir.
-
-### Docker ile Frontend İmajı (Multi‑Stage, Alpine)
-
-Frontend için root seviyede bir `Dockerfile.frontend` kullanıyorum. Bu Dockerfile:
-
-- `node:20-alpine` tabanlı,
-- Multi-stage build,
-- Next.js uygulamasını production için build edip `standalone` çıktıyla çalıştırıyor.
-
-Build aşamasında `NEXT_PUBLIC_API_URL` ve `NEXT_PUBLIC_WS_URL` değerleri argüman olarak verilebilir, runtime’da da compose üzerinden environment olarak geçilir.
-
----
-
-### docker-compose ile Frontend Servisi
-
-Kök dizindeki `docker-compose.yml` içinde `frontend` servisi de tanımlıdır:
-
-- `frontend` – Next.js uygulaması, `Dockerfile.frontend` ile build edilir.
-- Varsayılan port: `3000:3000`
-- `backend` servisine bağımlıdır (`depends_on`).
-
-Böylece `docker compose up -d --build` ile backend + frontend + postgres + redis birlikte ayağa kalkar.
-
----
-
-Ön hazırlık olarak kök dizinde bir `.env` dosyası oluşturup backend env’lerini buraya taşıyorum, ardından tek komutla tüm stack’i çalıştırabiliyorum:
+`docker-compose.yml` dosyasındaki yerel bağlantıları dikkate alarak kök `.env` dosyasını hazırlayın. Konteyner içinden PostgreSQL ve Redis servislerine `postgres:5432` ve `redis:6379` adresleriyle erişilir. Yerel makineden PostgreSQL'e `127.0.0.1:5433` üzerinden bağlanılır. Ön yüz adresleri derleme sırasında ayarlanır.
 
 ```bash
-docker compose up --build
-```
-
-Logları kontrol etmek için:
-
-```bash
- docker compose logs -f backend
- docker compose logs -f frontend
-```
-
-Veri kalıcılığını test etmek için(durdumak için down):
-
-```bash
-docker compose down
-docker compose up
-```
-
-PostgreSQL volume sayesinde tablolar ve veriler korunuyor.
-
----
-
-### CI (GitHub Actions)
-
-`.github/workflows/ci.yml` dosyasında basit bir pipeline var. Her push ve pull request’te:
-
-1. Kod checkout ediliyor.
-2. Node 20 ve pnpm kuruluyor.
-3. pnpm store cache’leniyor.
-
-Böylece:
-
-- Lint veya type error varsa pipeline erken kırılıyor.
-- Build adımına kadar her şeyin derlenebilir ve tip güvenli olduğundan emin oluyorum.
-
----
-
-### Seçtiğim Challengelar ve Kısa Savunma
-
-- **Real-time (#2)**  
-  Çalışan blocker işaretlediğinde backend’de `DailyUpdateService` üzerinden manager’ların userId odalarına `new_blocker` ve `update_changed` event’leri gönderiyorum. Frontend’de Socket.io client, JWT ile handshake yapıp sadece ilgili kullanıcıya ait event’leri dinliyor. Böylece manager, sayfayı yenilemeden kritik durumları görebiliyor.
-
-- **Data Integrity (#3)**  
-  Bir standup kaydı güncellendiğinde, eski halini `updateVersions` tablosuna JSON olarak saklıyorum. Bu işlem Drizzle transaction içinde çalışıyor, yani ya hem versiyon hem güncel kayıt yazılıyor, ya da ikisi birden geri alınıyor. Frontend’de “Version History” bileşeniyle geçmiş versiyonları sade bir şekilde gösteriyorum.
-
----
-
-### Canliya Alma (GCP VPS + Docker + Nginx + SSL)
-
-Projeyi Google Cloud uzerinde bir VPS'e canliya alirken su adimlari izledim:
-
-1. VPS olusturdum (Debian tabanli VM).
-2. SSH key auth kullandim, password login yerine key ile baglandim.
-3. UFW ile sadece `22`, `80`, `443` portlarini actim.
-4. Sunucuya Docker ve Docker Compose kurdum.
-5. Repo'yu sunucuya aldim ve `.env` degiskenlerini doldurdum.
-6. Full stack'i tek komutla ayaga kaldirdim:
-
-```bash
+docker compose up -d --build postgres redis
+# Hedef veritabanında gerekli şema değişikliklerini uygulayın.
 docker compose up -d --build
+docker compose logs -f backend
+docker compose logs -f frontend
 ```
 
-7. Nginx reverse proxy kurdum:
-   - `/` -> frontend (3000)
-   - `/api/` -> backend (3001)
-   - `/socket.io/` -> websocket (3001)
-8. DuckDNS domainimi VM static IP'sine yonlendirdim.
-9. Certbot ile SSL aldim ve HTTPS'i aktif ettim.
+`docker compose down` ile servisler durdurulur; kalıcı birimler silinmedikçe raporlar korunur.
 
-Canli URL:
+## Güvenlik ve dağıtım notları
 
-- `https://standup-platform.duckdns.org`
+- Herkese açık kayıt yalnızca çalışan hesabı oluşturur. Gerçek yönetici hesabı, şema değişiklikleri uygulandıktan sonra `backend/` dizininde `pnpm create:manager` komutuyla yetkili kişi tarafından oluşturulur. `DATABASE_URL`, `MANAGER_EMAIL`, `MANAGER_NAME` ve güçlü `MANAGER_PASSWORD` değerleri kabuk ortamından sağlanır; depoya eklenmez.
+- Çalışanlar yalnızca kendi raporlarına ve geçmişlerine erişir. Yöneticiler ekip raporlarını görüntüler.
+- Rapor tarihleri ve çalışma saatleri `Europe/Istanbul` saat diliminde değerlendirilir.
+- Barındırılan Redis bağlantısı gizli tutulmalı ve TLS kullanmalıdır. WebSocket bağlantılarının çalıştığı dağıtım ortamında doğrulanması gerekir.
+- `GET /api/health` sunucu uygulamasının çalıştığını gösterir; veritabanının hazır olduğunu tek başına doğrulamaz.
+- Üretim ortamında Swagger belgeleri HTTP temel kimlik doğrulamasıyla korunur. Gerçek kullanıcı verileri herkese açık demo veya test ortamına bağlanmaz.
 
-Swagger (Basic Auth korumali):
+## Testler ve otomasyon
 
-- `https://standup-platform.duckdns.org/api/api`
+`.github/workflows/ci.yml` iş akışı, kod gönderildiğinde bağımlılık kurulumunu, kod denetimini, TypeScript tip kontrolünü, birim testlerini, iki uygulamanın derlenmesini ve gizli bilgi taramasını gerçekleştirir.
 
-Not: IP'nin degismemesi icin external IP'yi static olarak ayarladim.
+Birim testleri:
 
----
+```bash
+cd backend
+pnpm test --runInBand
+cd ../frontend
+pnpm test
+```
 
-### CD (Push Sonrasi Otomatik Deploy)
+Gerçek PostgreSQL üzerinde eş zamanlı düzenleme, sürüm geçmişi, yinelenen rapor ve çalışanlar arasındaki veri yalıtımı kontrolleri için [bütünleşme testi talimatlarına](backend/test/integration/README.md) bakabilirsiniz. Ayrı, geçici bir test veritabanı gereklidir.
 
-`main` branch'e push geldiginde GitHub Actions uzerinden deploy calisiyor:
-
-1. VM'e SSH ile baglanir
-2. `git pull --ff-only origin main` ceker
-3. `docker compose up -d --build` ile canliyi gunceller
-
-Bu islem icin repository secrets:
-
-- `VM_HOST`
-- `VM_USER`
-- `VM_SSH_KEY`
-
-
-### Deployment and data integrity notes
-
-- Public signup creates employee accounts only. Provision managers privately
-  after applying the migrations with `pnpm create:manager` from `backend/`.
-  Supply `DATABASE_URL`, `MANAGER_EMAIL`, `MANAGER_NAME`, and
-  `MANAGER_PASSWORD` as environment variables; never commit credentials.
-- Run `pnpm exec drizzle-kit migrate` from `backend/` before running new code.
-  The revision migration is additive; editing a report now requires its
-  `expectedRevision` from the latest API response. Concurrent stale edits return
-  HTTP 409 instead of overwriting another device's changes.
-- Employees can only access their own updates and history. Managers can view
-  team updates. Scheduling and report dates use Europe/Istanbul consistently.
-- Socket.IO uses WebSocket transport and the Redis adapter for cross-instance
-  notifications. Clients refetch after reconnecting. Use a Redis instance with
-  Pub/Sub support; keep Redis private and use TLS for hosted credentials.
-- `GET /api/health` confirms the backend has started (not database readiness).
-- Unit tests: `cd backend && pnpm test --runInBand`.
-  For real PostgreSQL tests, see [the integration test instructions](backend/test/integration/README.md).
-- Use an isolated database and synthetic accounts for public demos. Do not
-  connect a public demo to production employee data.
-
-For the Vercel Redis Marketplace connection named STANDUP, the backend uses STANDUP_REDIS_URL in preference to REDIS_URL. Set NEXT_PUBLIC_API_URL and NEXT_PUBLIC_WS_URL in the frontend project to the deployed backend address.
+Güncel ön yüz ve API dağıtımları Vercel üzerinden yürütülür. Eski Google Cloud dağıtım iş akışı ise yalnızca `main` dalında elle başlatıldığında ve `VM_HOST`, `VM_USER`, `VM_SSH_KEY` değerleri GitHub gizli değişkenlerinde tanımlı olduğunda çalışır.

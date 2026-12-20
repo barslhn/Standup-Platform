@@ -25,6 +25,7 @@ export class DailyUpdateNotificationService {
       const payload = {
         action,
         updateId: updateData.id,
+        revision: updateData.revision,
         user: { id: user?.id, name: user?.name, email: user?.email },
         date: updateData.date,
         hasBlocker: updateData.hasBlocker,
@@ -48,6 +49,7 @@ export class DailyUpdateNotificationService {
 
       const payload = {
         updateId: updateData.id,
+        revision: updateData.revision,
         user: { id: user?.id, name: user?.name, email: user?.email },
         blockers: updateData.blockers,
         date: updateData.date,

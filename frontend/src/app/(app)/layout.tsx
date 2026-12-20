@@ -10,7 +10,8 @@ import { useSocket } from "@/common/hooks/useSocket";
 import { deleteCookie } from "@/lib/cookies";
 import { getTokenRole } from "@/lib/jwt";
 import { updateKeys } from "@/modules/daily-updates/hooks/useUpdates";
-import { toast } from "sonner";
+import { useLiveActivity } from "@/modules/manager/notifications/useLiveActivity";
+import { standupClock } from "@/lib/time";
 import { demoExpiresAt, isDemoToken } from "@/lib/demo-token";
 import { clearDemoData } from "@/modules/demo/demo-data";
 import { enterDemo } from "@/modules/demo/demo-session";
@@ -24,20 +25,33 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
   const role = token ? getTokenRole(token) : null;
   const isDemo = isDemoToken(token);
 
+  const receiveActivity = useLiveActivity({
+    enabled: _hasHydrated && role === "MANAGER",
+    viewing: pathname === "/manager/notifications",
+    refresh: () => { void queryClient.invalidateQueries({ queryKey: updateKeys.all }); },
+    openNotifications: () => router.push("/manager/notifications"),
+  });
+
+  function previewNotifications() {
+    const date = standupClock().date;
+    const names = ["Alex Morgan", "Sam Taylor", "Jordan Lee", "Casey Miller", "Robin Chen", "Jamie Patel", "Morgan Reed", "Avery Kim", "Riley Brooks", "Taylor Nguyen"];
+    const previewId = crypto.randomUUID();
+    for (let index = 0; index < 10; index++) {
+      const user = { name: names[index] };
+      const updateId = `${previewId}-${index}`;
+      receiveActivity({ updateId, revision: 0, user, date, action: index < 8 ? "create" : "patch", hasBlocker: index === 0 });
+      if (index === 0) receiveActivity({ updateId, revision: 0, user, date, blockers: "Sample blocker" });
+    }
+  }
+
   useSocket({
     token,
     enabled: _hasHydrated && !!token && !isDemo,
     onConnect: () => { void queryClient.invalidateQueries({ queryKey: updateKeys.all }); },
-    onNewBlocker: (payload) => {
-      toast.warning(`New blocker: ${payload.user?.name ?? "Unknown user"}`);
-      queryClient.invalidateQueries({ queryKey: updateKeys.all });
-    },
+    onNewBlocker: receiveActivity,
     onUpdateChanged: (payload) => {
-      if (role === "MANAGER") {
-        const actionText = payload.action === "patch" ? "updated" : "submitted";
-        toast.info(`Stand-up ${actionText}: ${payload.user?.name ?? "Unknown user"}`);
-      }
-      queryClient.invalidateQueries({ queryKey: updateKeys.all });
+      if (role === "MANAGER") receiveActivity(payload);
+      else void queryClient.invalidateQueries({ queryKey: updateKeys.all });
     },
   });
 
@@ -95,6 +109,9 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
               <Button size="sm" variant="outline" onClick={() => enterDemo(role === "MANAGER" ? "EMPLOYEE" : "MANAGER")}>
                 Switch to {role === "MANAGER" ? "Employee" : "Manager"}
               </Button>
+              {role === "MANAGER" && (
+                <Button size="sm" variant="ghost" onClick={previewNotifications}>Preview 10 sample alerts</Button>
+              )}
             </div>
           )}
           <main className="flex-1 overflow-y-auto p-3 md:p-4">

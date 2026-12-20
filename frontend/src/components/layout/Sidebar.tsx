@@ -6,6 +6,7 @@ import { LayoutDashboard, Users, ClipboardList, Bell, Sun, Moon, LogOut } from "
 import { useAuthStore } from "@/modules/auth/store/useAuthStore";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ActivityBadge } from "@/modules/manager/notifications/ActivityBadge";
 import { useThemeAndLogout } from "@/common/hooks/useThemeAndLogout";
 
 const employeeMenu = [
@@ -51,7 +52,8 @@ export function Sidebar() {
               )}
             >
               <Icon className="h-4 w-4" />
-              {label}
+              <span className="flex-1">{label}</span>
+              {href === "/manager/notifications" && <ActivityBadge />}
             </Link>
           ))}
         </nav>
